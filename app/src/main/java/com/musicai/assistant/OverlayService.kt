@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.graphics.PixelFormat
 import android.os.Build
 import android.os.Bundle
@@ -60,22 +61,34 @@ class OverlayService : Service() {
         PixelFormat.TRANSLUCENT
     ).apply { gravity = Gravity.TOP or Gravity.END; x = 18; y = 220 }
 
+    private fun rounded(color: Int, radius: Int = 18) = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = dp(radius).toFloat()
+    }
+
     private fun label(text: String, size: Float, color: Int = Color.WHITE) = TextView(this).apply {
         this.text = text
         textSize = size
         setTextColor(color)
+        letterSpacing = 0.01f
     }
 
     private fun actionButton(text: String, onClick: () -> Unit) = Button(this).apply {
         this.text = text
         textSize = 13f
         setTextColor(Color.BLACK)
-        setBackgroundColor(yellow)
+        background = rounded(yellow, 14)
+        setPadding(dp(10), 0, dp(10), 0)
+        stateListAnimator = null
         setOnClickListener { onClick() }
     }
 
     private fun showBubble() {
-        val bubble = actionButton("♫  MUSIC AI") { showPanel() }.apply { textSize = 14f }
+        val bubble = actionButton("♫  MUSIC AI") { showPanel() }.apply {
+            textSize = 14f
+            background = rounded(yellow, 22)
+            elevation = dp(12).toFloat()
+        }
         panel = bubble
         wm.addView(bubble, layoutParams(150, 58))
         draggable(bubble)
@@ -87,12 +100,14 @@ class OverlayService : Service() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(16), dp(18), dp(16))
-            setBackgroundColor(this@OverlayService.panelBackground)
+            background = rounded(this@OverlayService.panelBackground, 26)
+            elevation = dp(18).toFloat()
         }
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val brand = label("MUSIC AI", 17f, yellow)
         top.addView(brand, LinearLayout.LayoutParams(0, dp(42), 1f))
         top.addView(actionButton("Свернуть") { collapse() })
+        top.addView(actionButton("Убрать") { stopSelf() })
         val subtitle = label("Управление Яндекс Музыкой", 12f, Color.LTGRAY)
         val response = label(PlayerCommands.currentTrack(this), 14f).apply {
             setPadding(0, dp(14), 0, dp(14))
@@ -115,7 +130,7 @@ class OverlayService : Service() {
             setPadding(dp(12), dp(8), dp(12), dp(8))
             setTextColor(Color.WHITE)
             setHintTextColor(Color.LTGRAY)
-            setBackgroundColor(Color.rgb(39, 39, 42))
+            background = rounded(Color.rgb(39, 39, 42), 16)
         }
         commandInput = input
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
@@ -125,6 +140,10 @@ class OverlayService : Service() {
             response.text = MusicCommandProcessor.execute(this@OverlayService, input.text.toString())
             input.text.clear()
         }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        val help = label("⌄  Все доступные команды", 13f, yellow).apply {
+            setPadding(dp(4), dp(12), dp(4), dp(8))
+            setOnClickListener { response.text = MusicCommandProcessor.availableCommands() }
+        }
         val suggestions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf("Пауза", "Дальше", "Что играет").forEach { phrase ->
             val chip = TextView(this).apply {
@@ -132,6 +151,7 @@ class OverlayService : Service() {
                 textSize = 11f
                 setTextColor(yellow)
                 setPadding(dp(7), dp(8), dp(7), dp(8))
+                background = rounded(surface, 12)
                 setOnClickListener {
                     response.text = MusicCommandProcessor.execute(this@OverlayService, phrase)
                 }
@@ -146,6 +166,7 @@ class OverlayService : Service() {
         root.addView(input)
         root.addView(row)
         root.addView(suggestions)
+        root.addView(help)
         panel = root
         expanded = true
         wm.addView(root, layoutParams(350, WindowManager.LayoutParams.WRAP_CONTENT, focusable = true))
