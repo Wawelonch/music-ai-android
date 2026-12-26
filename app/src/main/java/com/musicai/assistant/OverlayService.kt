@@ -36,7 +36,7 @@ class OverlayService : Service() {
     private var responseView: TextView? = null
 
     private val yellow = Color.rgb(255, 204, 0)
-    private val background = Color.rgb(22, 22, 24)
+    private val panelBackground = Color.rgb(22, 22, 24)
     private val surface = Color.rgb(39, 39, 42)
 
     override fun onCreate() {
@@ -87,7 +87,7 @@ class OverlayService : Service() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(16), dp(18), dp(16))
-            setBackgroundColor(background)
+            setBackgroundColor(this@OverlayService.panelBackground)
         }
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val brand = label("MUSIC AI", 17f, yellow)
@@ -115,7 +115,7 @@ class OverlayService : Service() {
             setPadding(dp(12), dp(8), dp(12), dp(8))
             setTextColor(Color.WHITE)
             setHintTextColor(Color.LTGRAY)
-            setBackgroundColor(surface)
+            setBackgroundColor(Color.rgb(39, 39, 42))
         }
         commandInput = input
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
