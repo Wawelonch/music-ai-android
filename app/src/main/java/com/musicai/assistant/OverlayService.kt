@@ -35,10 +35,12 @@ class OverlayService : Service() {
         showBubble()
     }
 
-    private fun layoutParams(w: Int, h: Int) = WindowManager.LayoutParams(
-        w, h,
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun layoutParams(w: Int, h: Int, focusable: Boolean = false) = WindowManager.LayoutParams(
+        dp(w), if (h == WindowManager.LayoutParams.WRAP_CONTENT) h else dp(h),
         if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE,
-        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+        (if (focusable) 0 else WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
         PixelFormat.TRANSLUCENT
     ).apply { gravity = Gravity.TOP or Gravity.END; x = 18; y = 220 }
 
@@ -48,7 +50,7 @@ class OverlayService : Service() {
             setOnClickListener { showPanel() }
         }
         panel = button
-        wm.addView(button, layoutParams(145, 95))
+        wm.addView(button, layoutParams(145, 58))
         draggable(button)
     }
 
@@ -68,7 +70,7 @@ class OverlayService : Service() {
         }
         root.addView(title); root.addView(response); root.addView(input); root.addView(send)
         panel = root; expanded = true
-        wm.addView(root, layoutParams(680, WindowManager.LayoutParams.WRAP_CONTENT))
+        wm.addView(root, layoutParams(320, WindowManager.LayoutParams.WRAP_CONTENT, focusable = true))
         draggable(root)
     }
 
