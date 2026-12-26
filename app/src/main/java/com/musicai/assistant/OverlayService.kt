@@ -73,8 +73,8 @@ class OverlayService : Service() {
         control("▶") { PlayerCommands.play(this) }
         control("⏸") { PlayerCommands.pause(this) }
         control("⏭") { PlayerCommands.next(this) }
-        val input = EditText(this).apply { hint = "Команды пока в разработке"; setSingleLine(true); setTextColor(Color.WHITE); setHintTextColor(Color.LTGRAY); isEnabled = false }
-        root.addView(title); root.addView(response); root.addView(controls); root.addView(input)
+        val input = EditText(this).apply { hint = "Например: поставь на паузу"; setSingleLine(true); setTextColor(Color.WHITE); setHintTextColor(Color.LTGRAY) }
+        val send = Button(this).apply {\n            text = "Выполнить команду"\n            setOnClickListener {\n                val command = input.text.toString()\n                response.text = MusicCommandProcessor.execute(this@OverlayService, command)\n                input.text.clear()\n            }\n        }\n        root.addView(title); root.addView(response); root.addView(controls); root.addView(input); root.addView(send)
         panel = root; expanded = true
         wm.addView(root, layoutParams(340, WindowManager.LayoutParams.WRAP_CONTENT, focusable = true))
         draggable(root)
