@@ -4,6 +4,10 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
+import androidx.core.app.ActivityCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -39,6 +43,7 @@ class MainActivity : ComponentActivity() {
         val overlayAllowed = Settings.canDrawOverlays(this)
         val mediaAllowed = Settings.Secure.getString(contentResolver, "enabled_notification_listeners")
             ?.contains(packageName) == true
+        val microphoneAllowed = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(
@@ -52,6 +57,8 @@ class MainActivity : ComponentActivity() {
                 MusicAssistantScreen(
                     overlayAllowed = overlayAllowed,
                     mediaAllowed = mediaAllowed,
+                    microphoneAllowed = microphoneAllowed,
+                    onRequestMicrophone = { ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), 701) },
                     onRequestOverlay = { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) },
                     onRequestMediaAccess = { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
                     onStartOverlay = { if (Settings.canDrawOverlays(this)) startForegroundService(Intent(this, OverlayService::class.java)) }
@@ -65,6 +72,8 @@ class MainActivity : ComponentActivity() {
 private fun MusicAssistantScreen(
     overlayAllowed: Boolean,
     mediaAllowed: Boolean,
+    microphoneAllowed: Boolean,
+    onRequestMicrophone: () -> Unit,
     onRequestOverlay: () -> Unit,
     onRequestMediaAccess: () -> Unit,
     onStartOverlay: () -> Unit
@@ -144,6 +153,14 @@ private fun MusicAssistantScreen(
         )
         Spacer(Modifier.height(10.dp))
         AccessCard(
+            title = "Голосовой ввод",
+            description = if (microphoneAllowed) "Микрофон разрешён — можно диктовать команды" else "Нужен для голосовых команд без набора текста",
+            granted = microphoneAllowed,
+            action = onRequestMicrophone,
+            buttonText = if (microphoneAllowed) "Готово" else "Разрешить"
+        )
+        Spacer(Modifier.height(10.dp))
+        AccessCard(
             title = "Доступ к уведомлениям",
             description = if (mediaAllowed) "Доступ включён" else "Нужен для обнаружения плеера и управления треками",
             granted = mediaAllowed,
@@ -154,7 +171,7 @@ private fun MusicAssistantScreen(
         Spacer(Modifier.height(22.dp))
         Text("Что уже работает", color = MainText, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(10.dp))
-        Text("• Пауза и продолжение воспроизведения\n• Следующий и предыдущий трек\n• Отображение названия текущей песни",
+        Text("• Пауза и продолжение воспроизведения\n• Следующий и предыдущий трек\n• Отображение названия текущей песни\n• Голосовой ввод команд на русском языке",
             color = SecondaryText, style = MaterialTheme.typography.bodyMedium, lineHeight = MaterialTheme.typography.bodyMedium.lineHeight)
         Spacer(Modifier.height(10.dp))
         Text("Выбор исполнителя и фильтрация плейлистов пока находятся в разработке.",
