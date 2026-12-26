@@ -30,7 +30,7 @@ class MainActivity : ComponentActivity() {
                 MusicAssistantScreen(
                     overlayAllowed = Settings.canDrawOverlays(this),
                     onRequestOverlay = { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) },
-                    onStartOverlay = { if (Settings.canDrawOverlays(this)) startForegroundService(Intent(this, OverlayService::class.java)) }
+                    onStartOverlay = { if (Settings.canDrawOverlays(this)) startForegroundService(Intent(this, OverlayService::class.java)) },\n                    onRequestMediaAccess = { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
                 )
             }
         }
@@ -38,9 +38,9 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun MusicAssistantScreen(overlayAllowed: Boolean, onRequestOverlay: () -> Unit, onStartOverlay: () -> Unit) {
+private fun MusicAssistantScreen(overlayAllowed: Boolean, onRequestOverlay: () -> Unit, onStartOverlay: () -> Unit, onRequestMediaAccess: () -> Unit) {
     var message by remember { mutableStateOf("") }
-    var messages by remember { mutableStateOf(listOf("Привет! Я Music AI. Это ранний прототип: интеграция с Яндекс Музыкой ещё разрабатывается.")) }
+    var messages by remember { mutableStateOf(listOf("Привет! Я Music AI. Управление плеером требует отдельного разрешения на доступ к уведомлениям.")) }
     Column(Modifier.fillMaxSize().background(Color(0xFF101018)).padding(18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.MusicNote, null, tint = Color(0xFFB7A6FF), modifier = Modifier.size(32.dp))
