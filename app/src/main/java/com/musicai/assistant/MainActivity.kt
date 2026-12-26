@@ -8,30 +8,53 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+
+private val YandexBlack = Color(0xFF111111)
+private val YandexSurface = Color(0xFF202020)
+private val YandexSurface2 = Color(0xFF2A2A2A)
+private val YandexYellow = Color(0xFFFFCC00)
+private val MainText = Color(0xFFF5F5F5)
+private val SecondaryText = Color(0xFFAAAAAA)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); render() }
     override fun onResume() { super.onResume(); render() }
+
     private fun render() {
+        val overlayAllowed = Settings.canDrawOverlays(this)
+        val mediaAllowed = Settings.Secure.getString(contentResolver, "enabled_notification_listeners")
+            ?.contains(packageName) == true
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFFB7A6FF), background = Color(0xFF101018), surface = Color(0xFF1B1B27))) {
+            MaterialTheme(
+                colorScheme = darkColorScheme(
+                    primary = YandexYellow,
+                    onPrimary = Color.Black,
+                    background = YandexBlack,
+                    surface = YandexSurface,
+                    onSurface = MainText
+                )
+            ) {
                 MusicAssistantScreen(
-                    overlayAllowed = Settings.canDrawOverlays(this),
+                    overlayAllowed = overlayAllowed,
+                    mediaAllowed = mediaAllowed,
                     onRequestOverlay = { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) },
-                    onStartOverlay = { if (Settings.canDrawOverlays(this)) startForegroundService(Intent(this, OverlayService::class.java)) },
-                    onRequestMediaAccess = { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+                    onRequestMediaAccess = { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
+                    onStartOverlay = { if (Settings.canDrawOverlays(this)) startForegroundService(Intent(this, OverlayService::class.java)) }
                 )
             }
         }
@@ -39,39 +62,123 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun MusicAssistantScreen(overlayAllowed: Boolean, onRequestOverlay: () -> Unit, onStartOverlay: () -> Unit, onRequestMediaAccess: () -> Unit) {
-    var message by remember { mutableStateOf("") }
-    var messages by remember { mutableStateOf(listOf("Привет! Я Music AI. Управление плеером требует отдельного разрешения на доступ к уведомлениям.")) }
-    Column(Modifier.fillMaxSize().background(Color(0xFF101018)).padding(18.dp)) {
+private fun MusicAssistantScreen(
+    overlayAllowed: Boolean,
+    mediaAllowed: Boolean,
+    onRequestOverlay: () -> Unit,
+    onRequestMediaAccess: () -> Unit,
+    onStartOverlay: () -> Unit
+) {
+    Column(
+        Modifier.fillMaxSize().background(YandexBlack)
+            .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 22.dp)
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.MusicNote, null, tint = Color(0xFFB7A6FF), modifier = Modifier.size(32.dp))
-            Spacer(Modifier.width(10.dp))
+            Surface(shape = RoundedCornerShape(13.dp), color = YandexYellow, modifier = Modifier.size(42.dp)) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.MusicNote, contentDescription = null, tint = Color.Black, modifier = Modifier.size(27.dp))
+                }
+            }
+            Spacer(Modifier.width(12.dp))
             Column {
-                Text("Music AI", style = MaterialTheme.typography.headlineSmall, color = Color.White)
-                Text("Твой музыкальный помощник", color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
+                Text("Music AI", color = MainText, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Помощник для Яндекс Музыки", color = SecondaryText, style = MaterialTheme.typography.bodySmall)
+            }
+            Spacer(Modifier.weight(1f))
+            Surface(color = YandexSurface2, shape = CircleShape) {
+                Text("BETA", color = YandexYellow, style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
             }
         }
-        Spacer(Modifier.height(18.dp))
-        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF20202D))) {
-            Column(Modifier.padding(14.dp)) {
-                Text("Плавающая панель", color = Color.White, style = MaterialTheme.typography.titleMedium)
-                Text(if (overlayAllowed) "Разрешение выдано. Можно запустить окно поверх других приложений." else "Сначала разреши отображение поверх других приложений.", color = Color.LightGray)
-                Spacer(Modifier.height(10.dp))
-                if (!overlayAllowed) Button(onClick = onRequestOverlay) { Text("Разрешить отображение поверх приложений") }
-                else Button(onClick = onStartOverlay) { Text("Запустить плавающую панель") }
+
+        Spacer(Modifier.height(30.dp))
+        Text("ТВОЯ МУЗЫКА. ТВОИ ПРАВИЛА.", color = YandexYellow,
+            style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        Text("Управляй музыкой
+одним касанием", color = MainText,
+            style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+        Spacer(Modifier.height(10.dp))
+        Text("Запусти компактную панель поверх Яндекс Музыки — основные кнопки будут всегда под рукой.",
+            color = SecondaryText, style = MaterialTheme.typography.bodyLarge)
+
+        Spacer(Modifier.height(24.dp))
+        Card(
+            colors = CardDefaults.cardColors(containerColor = YandexYellow),
+            shape = RoundedCornerShape(22.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Плавающий помощник", color = Color.Black, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(5.dp))
+                    Text(if (overlayAllowed && mediaAllowed) "Всё готово к запуску" else "Настрой доступы и запускай", color = Color(0xFF333333))
+                    Spacer(Modifier.height(14.dp))
+                    Button(
+                        onClick = onStartOverlay,
+                        enabled = overlayAllowed && mediaAllowed,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.Black, contentColor = Color.White, disabledContainerColor = Color(0xFF555555)),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text("Запустить панель", fontWeight = FontWeight.Bold)
+                    }
+                }
+                Icon(Icons.Default.MusicNote, contentDescription = null, tint = Color.Black, modifier = Modifier.size(58.dp))
             }
         }
-        Spacer(Modifier.height(16.dp))
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(messages) { item -> Surface(color = Color(0xFF29283A), shape = RoundedCornerShape(16.dp)) { Text(item, color = Color.White, modifier = Modifier.padding(14.dp)) } }
-        }
+
+        Spacer(Modifier.height(26.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(value = message, onValueChange = { message = it }, modifier = Modifier.weight(1f), placeholder = { Text("Например: включи спокойный рэп") }, singleLine = true)
+            Icon(Icons.Default.Tune, contentDescription = null, tint = YandexYellow)
+            Spacer(Modifier.width(9.dp))
+            Text("Настройка доступа", color = MainText, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(12.dp))
+        AccessCard(
+            title = "Отображение поверх приложений",
+            description = if (overlayAllowed) "Разрешение включено" else "Нужно для плавающей панели",
+            granted = overlayAllowed,
+            action = onRequestOverlay,
+            buttonText = if (overlayAllowed) "Изменить" else "Разрешить"
+        )
+        Spacer(Modifier.height(10.dp))
+        AccessCard(
+            title = "Доступ к уведомлениям",
+            description = if (mediaAllowed) "Доступ включён" else "Нужен для обнаружения плеера и управления треками",
+            granted = mediaAllowed,
+            action = onRequestMediaAccess,
+            buttonText = if (mediaAllowed) "Изменить" else "Разрешить"
+        )
+
+        Spacer(Modifier.height(22.dp))
+        Text("Что уже работает", color = MainText, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(10.dp))
+        Text("• Пауза и продолжение воспроизведения\n• Следующий и предыдущий трек\n• Отображение названия текущей песни",
+            color = SecondaryText, style = MaterialTheme.typography.bodyMedium, lineHeight = MaterialTheme.typography.bodyMedium.lineHeight)
+        Spacer(Modifier.height(10.dp))
+        Text("Выбор исполнителя и фильтрация плейлистов пока находятся в разработке.",
+            color = SecondaryText, style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.height(20.dp))
+        Text("Music AI • Неофициальное приложение-компаньон", color = Color(0xFF777777),
+            style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.CenterHorizontally))
+    }
+}
+
+@Composable
+private fun AccessCard(title: String, description: String, granted: Boolean, action: () -> Unit, buttonText: String) {
+    Card(colors = CardDefaults.cardColors(containerColor = YandexSurface), shape = RoundedCornerShape(18.dp)) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, color = MainText, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(4.dp))
+                Text(description, color = SecondaryText, style = MaterialTheme.typography.bodySmall)
+            }
             Spacer(Modifier.width(8.dp))
-            IconButton(onClick = {
-                val text = message.trim()
-                if (text.isNotEmpty()) { messages = messages + listOf("Ты: $text", "Music AI: текстовые команды ещё не подключены. Используй кнопки управления в плавающей панели."); message = "" }
-            }) { Icon(Icons.Default.Send, contentDescription = "Отправить", tint = Color(0xFFB7A6FF)) }
+            TextButton(onClick = action) {
+                Text(if (granted) "✓ $buttonText" else buttonText, color = YandexYellow, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }
