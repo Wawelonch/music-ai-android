@@ -46,7 +46,10 @@ class OverlayService : Service() {
 
     private fun showBubble() {
         val button = Button(this).apply {
-            text = "♫ AI"; textSize = 14f; setTextColor(Color.WHITE); setBackgroundColor(Color.rgb(93, 75, 160))
+            text = "♫ AI"
+            textSize = 14f
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.rgb(93, 75, 160))
             setOnClickListener { showPanel() }
         }
         panel = button
@@ -57,15 +60,30 @@ class OverlayService : Service() {
     private fun showPanel() {
         if (expanded) return
         panel?.let { wm.removeView(it) }
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(22, 18, 22, 18); setBackgroundColor(Color.rgb(30, 29, 43)) }
-        val title = TextView(this).apply { text = "Music AI   ·   Свернуть"; textSize = 18f; setTextColor(Color.WHITE); setOnClickListener { collapse() } }
-        val response = TextView(this).apply { text = PlayerCommands.currentTrack(this@OverlayService); textSize = 14f; setTextColor(Color.LTGRAY); setPadding(0, 18, 0, 18) }
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(22, 18, 22, 18)
+            setBackgroundColor(Color.rgb(30, 29, 43))
+        }
+        val title = TextView(this).apply {
+            text = "Music AI   ·   Свернуть"
+            textSize = 18f
+            setTextColor(Color.WHITE)
+            setOnClickListener { collapse() }
+        }
+        val response = TextView(this).apply {
+            text = PlayerCommands.currentTrack(this@OverlayService)
+            textSize = 14f
+            setTextColor(Color.LTGRAY)
+            setPadding(0, 18, 0, 18)
+        }
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         fun control(label: String, action: () -> Boolean) {
             controls.addView(Button(this).apply {
                 text = label
                 setOnClickListener {
-                    response.text = if (action()) PlayerCommands.currentTrack(this@OverlayService) else "Яндекс Музыка не найдена. Проверь доступ к уведомлениям."
+                    response.text = if (action()) PlayerCommands.currentTrack(this@OverlayService)
+                    else "Яндекс Музыка не найдена. Проверь доступ к уведомлениям."
                 }
             }, LinearLayout.LayoutParams(0, dp(48), 1f))
         }
@@ -73,9 +91,26 @@ class OverlayService : Service() {
         control("▶") { PlayerCommands.play(this) }
         control("⏸") { PlayerCommands.pause(this) }
         control("⏭") { PlayerCommands.next(this) }
-        val input = EditText(this).apply { hint = "Например: поставь на паузу"; setSingleLine(true); setTextColor(Color.WHITE); setHintTextColor(Color.LTGRAY) }
-        val send = Button(this).apply {\n            text = "Выполнить команду"\n            setOnClickListener {\n                val command = input.text.toString()\n                response.text = MusicCommandProcessor.execute(this@OverlayService, command)\n                input.text.clear()\n            }\n        }\n        root.addView(title); root.addView(response); root.addView(controls); root.addView(input); root.addView(send)
-        panel = root; expanded = true
+        val input = EditText(this).apply {
+            hint = "Например: поставь на паузу"
+            setSingleLine(true)
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.LTGRAY)
+        }
+        val send = Button(this).apply {
+            text = "Выполнить команду"
+            setOnClickListener {
+                response.text = MusicCommandProcessor.execute(this@OverlayService, input.text.toString())
+                input.text.clear()
+            }
+        }
+        root.addView(title)
+        root.addView(response)
+        root.addView(controls)
+        root.addView(input)
+        root.addView(send)
+        panel = root
+        expanded = true
         wm.addView(root, layoutParams(340, WindowManager.LayoutParams.WRAP_CONTENT, focusable = true))
         draggable(root)
     }
@@ -87,17 +122,36 @@ class OverlayService : Service() {
     }
 
     private fun draggable(view: View) {
-        var sx = 0; var sy = 0; var tx = 0f; var ty = 0f
+        var sx = 0
+        var sy = 0
+        var tx = 0f
+        var ty = 0f
         view.setOnTouchListener { _, e ->
             val lp = view.layoutParams as WindowManager.LayoutParams
             when (e.action) {
-                MotionEvent.ACTION_DOWN -> { sx = lp.x; sy = lp.y; tx = e.rawX; ty = e.rawY; false }
-                MotionEvent.ACTION_MOVE -> { lp.x = sx + (tx - e.rawX).toInt(); lp.y = sy + (e.rawY - ty).toInt(); wm.updateViewLayout(view, lp); true }
+                MotionEvent.ACTION_DOWN -> {
+                    sx = lp.x
+                    sy = lp.y
+                    tx = e.rawX
+                    ty = e.rawY
+                    false
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    lp.x = sx + (tx - e.rawX).toInt()
+                    lp.y = sy + (e.rawY - ty).toInt()
+                    wm.updateViewLayout(view, lp)
+                    true
+                }
                 else -> false
             }
         }
     }
 
-    override fun onDestroy() { panel?.let { if (it.isAttachedToWindow) wm.removeView(it) }; panel = null; super.onDestroy() }
+    override fun onDestroy() {
+        panel?.let { if (it.isAttachedToWindow) wm.removeView(it) }
+        panel = null
+        super.onDestroy()
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 }
