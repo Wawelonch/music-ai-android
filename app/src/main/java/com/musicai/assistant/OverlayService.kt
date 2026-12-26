@@ -48,8 +48,8 @@ class OverlayService : Service() {
         val button = Button(this).apply {
             text = "♫ AI"
             textSize = 14f
-            setTextColor(Color.WHITE)
-            setBackgroundColor(Color.rgb(93, 75, 160))
+            setTextColor(Color.BLACK)
+            setBackgroundColor(Color.rgb(255, 204, 0))
             setOnClickListener { showPanel() }
         }
         panel = button
@@ -63,24 +63,27 @@ class OverlayService : Service() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(22, 18, 22, 18)
-            setBackgroundColor(Color.rgb(30, 29, 43))
+            setBackgroundColor(Color.rgb(24, 24, 24))
         }
         val title = TextView(this).apply {
             text = "Music AI   ·   Свернуть"
             textSize = 18f
-            setTextColor(Color.WHITE)
+            setTextColor(Color.rgb(255, 204, 0))
+            setPadding(0, 0, 0, 12)
             setOnClickListener { collapse() }
         }
         val response = TextView(this).apply {
             text = PlayerCommands.currentTrack(this@OverlayService)
             textSize = 14f
-            setTextColor(Color.LTGRAY)
+            setTextColor(Color.WHITE)
             setPadding(0, 18, 0, 18)
         }
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         fun control(label: String, action: () -> Boolean) {
             controls.addView(Button(this).apply {
                 text = label
+                setTextColor(Color.BLACK)
+                setBackgroundColor(Color.rgb(255, 204, 0))
                 setOnClickListener {
                     response.text = if (action()) PlayerCommands.currentTrack(this@OverlayService)
                     else "Яндекс Музыка не найдена. Проверь доступ к уведомлениям."
@@ -94,11 +97,14 @@ class OverlayService : Service() {
         val input = EditText(this).apply {
             hint = "Например: поставь на паузу"
             setSingleLine(true)
+            setPadding(12, 8, 12, 8)
             setTextColor(Color.WHITE)
             setHintTextColor(Color.LTGRAY)
         }
         val send = Button(this).apply {
             text = "Выполнить команду"
+            setTextColor(Color.BLACK)
+            setBackgroundColor(Color.rgb(255, 204, 0))
             setOnClickListener {
                 response.text = MusicCommandProcessor.execute(this@OverlayService, input.text.toString())
                 input.text.clear()
