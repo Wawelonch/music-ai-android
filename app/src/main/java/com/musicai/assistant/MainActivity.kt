@@ -30,7 +30,8 @@ class MainActivity : ComponentActivity() {
                 MusicAssistantScreen(
                     overlayAllowed = Settings.canDrawOverlays(this),
                     onRequestOverlay = { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) },
-                    onStartOverlay = { if (Settings.canDrawOverlays(this)) startForegroundService(Intent(this, OverlayService::class.java)) },\n                    onRequestMediaAccess = { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+                    onStartOverlay = { if (Settings.canDrawOverlays(this)) startForegroundService(Intent(this, OverlayService::class.java)) },
+                    onRequestMediaAccess = { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
                 )
             }
         }
