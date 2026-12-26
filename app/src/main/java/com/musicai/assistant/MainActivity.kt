@@ -95,8 +95,7 @@ private fun MusicAssistantScreen(
         Text("ТВОЯ МУЗЫКА. ТВОИ ПРАВИЛА.", color = YandexYellow,
             style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
-        Text("Управляй музыкой
-одним касанием", color = MainText,
+        Text("Управляй музыкой\nодним касанием", color = MainText,
             style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
         Spacer(Modifier.height(10.dp))
         Text("Запусти компактную панель поверх Яндекс Музыки — основные кнопки будут всегда под рукой.",
