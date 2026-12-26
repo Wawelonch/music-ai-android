@@ -59,18 +59,24 @@ class OverlayService : Service() {
         panel?.let { wm.removeView(it) }
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(22, 18, 22, 18); setBackgroundColor(Color.rgb(30, 29, 43)) }
         val title = TextView(this).apply { text = "Music AI   ·   Свернуть"; textSize = 18f; setTextColor(Color.WHITE); setOnClickListener { collapse() } }
-        val response = TextView(this).apply { text = "Напиши команду. Подключение Яндекс Музыки ещё в разработке."; textSize = 14f; setTextColor(Color.LTGRAY); setPadding(0, 18, 0, 18) }
-        val input = EditText(this).apply { hint = "Например: включи Miyagi"; setSingleLine(true); setTextColor(Color.WHITE); setHintTextColor(Color.LTGRAY) }
-        val send = Button(this).apply {
-            text = "Отправить"
-            setOnClickListener {
-                val command = input.text.toString().trim()
-                if (command.isNotEmpty()) { response.text = "Команда получена: $command\nПлеер пока не подключён."; input.text.clear() }
-            }
+        val response = TextView(this).apply { text = PlayerCommands.currentTrack(this@OverlayService); textSize = 14f; setTextColor(Color.LTGRAY); setPadding(0, 18, 0, 18) }
+        val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        fun control(label: String, action: () -> Boolean) {
+            controls.addView(Button(this).apply {
+                text = label
+                setOnClickListener {
+                    response.text = if (action()) PlayerCommands.currentTrack(this@OverlayService) else "Яндекс Музыка не найдена. Проверь доступ к уведомлениям."
+                }
+            }, LinearLayout.LayoutParams(0, dp(48), 1f))
         }
-        root.addView(title); root.addView(response); root.addView(input); root.addView(send)
+        control("⏮") { PlayerCommands.previous(this) }
+        control("▶") { PlayerCommands.play(this) }
+        control("⏸") { PlayerCommands.pause(this) }
+        control("⏭") { PlayerCommands.next(this) }
+        val input = EditText(this).apply { hint = "Команды пока в разработке"; setSingleLine(true); setTextColor(Color.WHITE); setHintTextColor(Color.LTGRAY); isEnabled = false }
+        root.addView(title); root.addView(response); root.addView(controls); root.addView(input)
         panel = root; expanded = true
-        wm.addView(root, layoutParams(320, WindowManager.LayoutParams.WRAP_CONTENT, focusable = true))
+        wm.addView(root, layoutParams(340, WindowManager.LayoutParams.WRAP_CONTENT, focusable = true))
         draggable(root)
     }
 
