@@ -69,7 +69,7 @@ private fun MusicAssistantScreen(overlayAllowed: Boolean, onRequestOverlay: () -
             Spacer(Modifier.width(8.dp))
             IconButton(onClick = {
                 val text = message.trim()
-                if (text.isNotEmpty()) { messages = messages + listOf("Ты: $text", "Music AI: Команда записана. Управление Яндекс Музыкой пока не подключено."); message = "" }
+                if (text.isNotEmpty()) { messages = messages + listOf("Ты: $text", "Music AI: текстовые команды ещё не подключены. Используй кнопки управления в плавающей панели."); message = "" }
             }) { Icon(Icons.Default.Send, contentDescription = "Отправить", tint = Color(0xFFB7A6FF)) }
         }
     }
