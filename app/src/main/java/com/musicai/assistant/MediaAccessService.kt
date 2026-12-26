@@ -31,7 +31,7 @@ object PlayerCommands {
             val preferred = sessions.firstOrNull {
                 it.packageName == "ru.yandex.music" || it.packageName == "com.yandex.music"
             }
-            activeController = preferred ?: sessions.firstOrNull()
+            activeController = preferred
         } catch (_: SecurityException) {
             activeController = null
         } catch (_: RuntimeException) {
