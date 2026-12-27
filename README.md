@@ -1,28 +1,43 @@
 # Music AI for Android
 
-Music AI is an Android companion overlay for controlling an active Yandex Music media session.
+Music AI is an Android companion overlay for the official Yandex Music app. It does not modify or inject code into Yandex Music.
 
-## Implemented
-- Floating overlay with minimize and close controls.
-- Media-session controls: play, pause, next, previous.
+## Implemented in this build
+
+- Floating, draggable overlay with responsive width, bounded height, scrolling, minimize and close controls.
+- MediaSession controls for play, pause, stop, next and previous, subject to the actions published by the active Yandex Music session.
+- Seek forward/back by 30 seconds, shuffle and repeat cycling when the active session advertises those capabilities.
 - Current track title and artist when Yandex Music publishes metadata.
 - Russian speech input through the device's installed speech-recognition service.
-- Local Russian command matching with common paraphrases and typo tolerance.
-- In-panel command guide.
+- Local Russian command matching, paraphrases and limited typo tolerance.
+- Search/mood handoff using Android `ACTION_MEDIA_PLAY_FROM_SEARCH` to the installed Yandex Music package. Whether the app actually starts playback depends on its handling of this Android intent; this is not a guaranteed catalog API.
+
+## Supported voice/text examples
+
+- Playback: «играй», «пауза», «стоп», «дальше», «назад».
+- Seek: «перемотай вперед на 30 секунд», «назад на 30 секунд».
+- Modes: «перемешай», «повтор».
+- Search handoff: «включи песни Miyagi», «найди исполнителя …».
+- Mood search handoff: «грустное», «спокойное», «для тренировки», «для сна».
+- Information: «что играет?», «кто поёт?».
+- Help: «команды».
 
 ## Required Android permissions
+
 - Display over other apps: floating panel.
 - Notification access: access to active media sessions.
 - Microphone: voice input.
 
 Grant permissions only if you trust this app. Notification access is sensitive and can expose notification contents.
 
-## Important limitations
-This build does not authenticate to a Yandex account and does not read playlists, likes, listening history, or subscription data. It cannot reliably search an artist inside a playlist, filter a playlist, find similar tracks, or select a specific song. The current integration uses Android's public MediaSession interface, which only exposes controls and metadata that the Yandex Music app publishes.
+## Catalog integration status and limitations
 
-There is no cloud AI model in this build. Speech is transcribed by the device's available recognition service; commands are interpreted locally. Fuzzy matching is intentionally limited to the supported playback intents to reduce accidental actions.
+The app currently does **not** read the account's playlists, liked tracks, listening history or subscription data. It therefore cannot yet reliably filter a selected playlist by artist, use personal likes/history as recommendation context, or play a specific result selected from the catalog. Search and mood phrases are handed to Yandex Music through a standard Android intent, and Yandex Music may ignore that intent.
 
-Do not provide Yandex passwords, session cookies, OAuth tokens, or other credentials to this project. A production-grade playlist-aware assistant requires an authorized, documented integration or a separately reviewed authentication design.
+Third-party documentation describes an undocumented Yandex Music API and the Ynison playback protocol, including catalog search, library/history endpoints and queue construction. These are not a supported public Yandex Music developer API and can change without notice. The Yandex ID API terms require a properly registered application/API key for authorized access. This project does not embed extracted official-app OAuth secrets, request Yandex passwords, scrape session cookies, or silently reuse the official app's private credentials. A genuine account-linked implementation needs an authorized OAuth client and a security review before storing/using account tokens.
+
+No cloud AI model is connected in this build. Speech is transcribed by the device's recognition service and interpreted locally. Fuzzy matching is limited to known commands to avoid accidental playback actions.
 
 ## Build
-GitHub Actions builds a debug APK on pushes to main. Download the artifact from the workflow run's Artifacts section.
+
+GitHub Actions builds a debug APK on pushes to main. Download the artifact from the successful workflow run's Artifacts section.
