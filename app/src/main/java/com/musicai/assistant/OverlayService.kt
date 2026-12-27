@@ -78,6 +78,10 @@ class OverlayService : Service() {
     private fun actionButton(text: String, onClick: () -> Unit) = Button(this).apply {
         this.text = text
         textSize = 13f
+        isAllCaps = false
+        minWidth = 0
+        minHeight = dp(48)
+        includeFontPadding = false
         setTextColor(Color.BLACK)
         background = rounded(yellow, 14)
         setPadding(dp(10), 0, dp(10), 0)
@@ -116,19 +120,21 @@ class OverlayService : Service() {
         }
         responseView = response
 
-        val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(0, dp(4), 0, dp(4)) }
         listOf("⏮" to { PlayerCommands.previous(this@OverlayService) },
             "▶" to { PlayerCommands.play(this@OverlayService) },
             "⏸" to { PlayerCommands.pause(this@OverlayService) },
             "⏭" to { PlayerCommands.next(this@OverlayService) }).forEach { (symbol, action) ->
             controls.addView(actionButton(symbol) { refreshTrack(action()) },
-                LinearLayout.LayoutParams(0, dp(46), 1f))
+                LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginEnd = dp(5) })
         }
 
         val input = EditText(this).apply {
             hint = "Скажи или напиши команду…"
             setSingleLine(true)
             textSize = 14f
+            minHeight = dp(52)
+            isSingleLine = true
             setPadding(dp(12), dp(8), dp(12), dp(8))
             setTextColor(Color.WHITE)
             setHintTextColor(Color.LTGRAY)
@@ -137,11 +143,11 @@ class OverlayService : Service() {
         commandInput = input
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         row.addView(actionButton("🎙 Голос") { startVoiceInput() },
-            LinearLayout.LayoutParams(0, dp(48), 1f))
+            LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginEnd = dp(6) })
         row.addView(actionButton("Отправить") {
             response.text = MusicCommandProcessor.execute(this@OverlayService, input.text.toString())
             input.text.clear()
-        }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        }, LinearLayout.LayoutParams(0, dp(52), 1f))
         val help = label("⌄  Все доступные команды", 13f, yellow).apply {
             setPadding(dp(4), dp(12), dp(4), dp(8))
             setOnClickListener { response.text = MusicCommandProcessor.availableCommands() }
@@ -179,7 +185,7 @@ class OverlayService : Service() {
         val screenWidthDp = (resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt()
         val screenHeightDp = (resources.displayMetrics.heightPixels / resources.displayMetrics.density).toInt()
         val panelWidth = minOf(350, screenWidthDp - 24).coerceAtLeast(260)
-        val panelHeight = (screenHeightDp * 0.78f).toInt().coerceAtLeast(360)
+        val panelHeight = (screenHeightDp * 0.78f).toInt().coerceAtMost(screenHeightDp - 36).coerceAtLeast(300)
         wm.addView(scroller, layoutParams(panelWidth, panelHeight, focusable = true))
         draggable(scroller)
     }
