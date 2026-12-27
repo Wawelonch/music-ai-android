@@ -2,6 +2,9 @@ import sys
 import ctypes
 from ctypes import wintypes
 import webbrowser
+import threading
+from urllib.parse import quote_plus
+import speech_recognition as sr
 
 from PySide6.QtCore import Qt, QSettings, Signal, QObject, QSize
 from PySide6.QtGui import QKeySequence, QFont, QColor
@@ -125,6 +128,62 @@ class HotkeyManager:
             self.listener = None
 
 
+class VoiceSignals(QObject):
+    status = Signal(str)
+    command = Signal(str)
+    error = Signal(str)
+
+
+class VoiceListener:
+    def __init__(self, signals):
+        self.signals = signals
+        self.stop_event = threading.Event()
+        self.thread = None
+
+    @property
+    def running(self):
+        return self.thread is not None and self.thread.is_alive()
+
+    def start(self):
+        if self.running:
+            return
+        self.stop_event.clear()
+        self.thread = threading.Thread(target=self._run, name="MusicAIVoice", daemon=True)
+        self.thread.start()
+
+    def stop(self):
+        self.stop_event.set()
+
+    def _run(self):
+        recognizer = sr.Recognizer()
+        recognizer.dynamic_energy_threshold = True
+        recognizer.pause_threshold = 0.65
+        try:
+            with sr.Microphone() as source:
+                recognizer.adjust_for_ambient_noise(source, duration=0.6)
+                self.signals.status.emit("Слушаю. Скажи команду по-русски.")
+                while not self.stop_event.is_set():
+                    try:
+                        audio = recognizer.listen(source, timeout=1, phrase_time_limit=5)
+                    except sr.WaitTimeoutError:
+                        continue
+                    if self.stop_event.is_set():
+                        break
+                    try:
+                        phrase = recognizer.recognize_google(audio, language="ru-RU").strip()
+                        if phrase:
+                            self.signals.command.emit(phrase)
+                    except sr.UnknownValueError:
+                        self.signals.status.emit("Не расслышал. Повтори команду.")
+                    except sr.RequestError as exc:
+                        self.signals.error.emit(f"Сервис распознавания недоступен: {exc}")
+                        break
+        except Exception as exc:
+            self.signals.error.emit(f"Не удалось включить микрофон: {exc}")
+        finally:
+            self.signals.status.emit("Голосовое управление выключено.")
+
+
 class BindingsDialog(QDialog):
     def __init__(self, bindings, parent=None):
         super().__init__(parent)
@@ -149,7 +208,7 @@ class BindingsDialog(QDialog):
         self.edits = {}
         for key, label in BIND_LABELS.items():
             edit = QKeySequenceEdit(QKeySequence(bindings.get(key, "")))
-                self.edits[key] = edit
+            self.edits[key] = edit
             form.addRow(label, edit)
         layout.addLayout(form)
         note = QLabel("Совет: используй Ctrl + Alt + клавиша, чтобы не конфликтовать с командами игр и программ.")
@@ -180,6 +239,11 @@ class MusicAIWindow(QMainWindow):
         self.signals.triggered.connect(self.handle_hotkey)
         self.signals.failed.connect(lambda message: self.set_status("Ошибка горячих клавиш: " + message, False))
         self.hotkeys = HotkeyManager(self.signals)
+        self.voice_signals = VoiceSignals()
+        self.voice_signals.status.connect(lambda message: self.set_status(message, True))
+        self.voice_signals.command.connect(self.handle_voice_command)
+        self.voice_signals.error.connect(lambda message: self.set_status(message, False))
+        self.voice_listener = VoiceListener(self.voice_signals)
         self._drag_offset = None
         self.setWindowTitle("Music AI")
         self.setWindowFlags(
@@ -302,6 +366,11 @@ class MusicAIWindow(QMainWindow):
         browser.setMinimumHeight(48)
         browser.clicked.connect(self.open_yandex_music)
         layout.addWidget(browser)
+
+        self.voice_btn = QPushButton("🎙   Включить голосовое управление")
+        self.voice_btn.setMinimumHeight(46)
+        self.voice_btn.clicked.connect(self.toggle_voice)
+        layout.addWidget(self.voice_btn)
 
         section = QFrame()
         section.setObjectName("section")
@@ -427,6 +496,43 @@ class MusicAIWindow(QMainWindow):
         webbrowser.open(YANDEX_MUSIC_URL)
         self.set_status("Яндекс Музыка открывается в браузере. Горячие клавиши посылают медиакоманды Windows.", True)
 
+    def toggle_voice(self):
+        if self.voice_listener.running:
+            self.voice_listener.stop()
+            self.voice_btn.setText("🎙   Включить голосовое управление")
+            self.set_status("Останавливаю прослушивание…", True)
+        else:
+            self.voice_btn.setText("■   Выключить голосовое управление")
+            self.set_status("Подключаю микрофон…", True)
+            self.voice_listener.start()
+
+    def handle_voice_command(self, phrase):
+        normalized = phrase.lower().replace("ё", "е").strip(" .,!?:;")
+        self.set_status(f"Распознано: «{phrase}»", True)
+        if any(word in normalized for word in ("пауза", "останови", "остановить", "продолжи", "играй", "воспроизведи", "включи музыку")):
+            self.send_action(VK_MEDIA_PLAY_PAUSE, "Воспроизведение / пауза")
+        elif any(word in normalized for word in ("следующий", "дальше", "следующий трек")):
+            self.send_action(VK_MEDIA_NEXT_TRACK, "Следующий трек")
+        elif any(word in normalized for word in ("предыдущий", "назад", "прошлый трек")):
+            self.send_action(VK_MEDIA_PREV_TRACK, "Предыдущий трек")
+        elif any(word in normalized for word in ("открой яндекс", "открой музыку", "запусти яндекс")):
+            self.open_yandex_music()
+        elif any(word in normalized for word in ("покажи окно", "покажи виджет", "открой окно")):
+            self.show_panel()
+        elif any(word in normalized for word in ("скрой окно", "скрой виджет", "спрячь окно")):
+            self.hide()
+        elif normalized.startswith(("найди ", "поиск ", "включи ", "поставь ")):
+            query = normalized
+            for prefix in ("найди ", "поиск ", "включи ", "поставь "):
+                if query.startswith(prefix):
+                    query = query[len(prefix):]
+                    break
+            if query:
+                webbrowser.open(YANDEX_MUSIC_URL + "search?text=" + quote_plus(query))
+                self.set_status(f"Открыл поиск Яндекс Музыки: {query}", True)
+        else:
+            self.set_status(f"Команда не распознана: «{phrase}». Скажи «пауза», «дальше» или «найди …».", False)
+
     def handle_hotkey(self, action):
         if action == "toggle":
             self.send_action(VK_MEDIA_PLAY_PAUSE, "Воспроизведение / пауза")
@@ -474,6 +580,7 @@ class MusicAIWindow(QMainWindow):
         self.hide()
 
     def quit_app(self):
+        self.voice_listener.stop()
         self.hotkeys.stop()
         self.tray.hide()
         QApplication.quit()
@@ -486,6 +593,7 @@ def main():
     app.setFont(QFont("Segoe UI", 10))
     window = MusicAIWindow()
     app.aboutToQuit.connect(window.hotkeys.stop)
+    app.aboutToQuit.connect(window.voice_listener.stop)
     sys.exit(app.exec())
 
 
