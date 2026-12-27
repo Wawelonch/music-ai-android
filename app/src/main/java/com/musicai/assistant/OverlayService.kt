@@ -22,6 +22,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.ScrollView
 import android.widget.Toast
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
@@ -167,10 +168,19 @@ class OverlayService : Service() {
         root.addView(row)
         root.addView(suggestions)
         root.addView(help)
-        panel = root
+        val scroller = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            addView(root, ScrollView.LayoutParams(ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT))
+        }
+        panel = scroller
         expanded = true
-        wm.addView(root, layoutParams(350, WindowManager.LayoutParams.WRAP_CONTENT, focusable = true))
-        draggable(root)
+        val screenWidthDp = (resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt()
+        val screenHeightDp = (resources.displayMetrics.heightPixels / resources.displayMetrics.density).toInt()
+        val panelWidth = minOf(350, screenWidthDp - 24).coerceAtLeast(260)
+        val panelHeight = (screenHeightDp * 0.78f).toInt().coerceAtLeast(360)
+        wm.addView(scroller, layoutParams(panelWidth, panelHeight, focusable = true))
+        draggable(scroller)
     }
 
     private fun refreshTrack(success: Boolean) {
