@@ -103,7 +103,6 @@ class BindingsDialog(QDialog):
         }
         for key, label in labels.items():
             edit = QKeySequenceEdit(QKeySequence(bindings.get(key, "")))
-            edit.setClearButtonEnabled(True)
             self.edits[key] = edit
             layout.addRow(label, edit)
         buttons = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
