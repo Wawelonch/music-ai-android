@@ -27,8 +27,12 @@ class MediaAccessService : NotificationListenerService() {
         PlayerCommands.refresh(this)
     }
 
-    override fun onNotificationPosted(sbn: StatusBarNotification?) { PlayerCommands.refresh(this) }
-    override fun onNotificationRemoved(sbn: StatusBarNotification?) { PlayerCommands.refresh(this) }
+    override fun onNotificationPosted(sbn: StatusBarNotification?) {
+        if (sbn?.packageName in YANDEX_PACKAGES) PlayerCommands.refresh(this)
+    }
+    override fun onNotificationRemoved(sbn: StatusBarNotification?) {
+        if (sbn?.packageName in YANDEX_PACKAGES) PlayerCommands.refresh(this)
+    }
 
     override fun onListenerDisconnected() {
         removeListener()
@@ -49,9 +53,11 @@ class MediaAccessService : NotificationListenerService() {
     }
 }
 
+private val YANDEX_PACKAGES = setOf("ru.yandex.music", "com.yandex.music")
+
 object PlayerCommands {
     @Volatile private var activeController: MediaController? = null
-    private fun isYandexMusic(c: MediaController) = c.packageName == "ru.yandex.music" || c.packageName == "com.yandex.music"
+    private fun isYandexMusic(c: MediaController) = c.packageName in YANDEX_PACKAGES
     fun attachYandexSession(sessions: List<MediaController>?) { activeController = sessions?.firstOrNull(::isYandexMusic) }
     fun clear() { activeController = null }
 
@@ -63,7 +69,15 @@ object PlayerCommands {
         catch (_: RuntimeException) { activeController = null }
     }
 
-    fun isConnected(context: Context): Boolean { refresh(context); return activeController != null }
+    // Active-session callbacks keep this cache current. Enumerate sessions only as a fallback,
+    // rather than allocating a new list for every button press or track-label refresh.
+    private fun ensureController(context: Context): MediaController? {
+        activeController?.let { return it }
+        refresh(context)
+        return activeController
+    }
+
+    fun isConnected(context: Context): Boolean = ensureController(context) != null
     fun play(context: Context) = send(context, PlaybackState.ACTION_PLAY) { it.transportControls.play() }
     fun pause(context: Context) = send(context, PlaybackState.ACTION_PAUSE) { it.transportControls.pause() }
     fun stop(context: Context) = send(context, PlaybackState.ACTION_STOP) { it.transportControls.stop() }
@@ -71,8 +85,7 @@ object PlayerCommands {
     fun previous(context: Context) = send(context, PlaybackState.ACTION_SKIP_TO_PREVIOUS) { it.transportControls.skipToPrevious() }
 
     fun seekBy(context: Context, deltaMs: Long): Boolean {
-        refresh(context)
-        val c = activeController ?: return false
+        val c = ensureController(context) ?: return false
         val state = c.playbackState ?: return false
         val duration = c.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: Long.MAX_VALUE
         if (state.position < 0 || state.actions and PlaybackState.ACTION_SEEK_TO == 0L) return false
@@ -107,16 +120,14 @@ object PlayerCommands {
     }
 
     fun currentTrack(context: Context): String {
-        refresh(context)
-        val metadata = activeController?.metadata ?: return "Открой Яндекс Музыку — подключение произойдёт автоматически"
+        val metadata = ensureController(context)?.metadata ?: return "Открой Яндекс Музыку — подключение произойдёт автоматически"
         val title = metadata.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty()
         val artist = metadata.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty()
         return listOf(title, artist).filter { it.isNotBlank() }.joinToString(" — ").ifBlank { "Яндекс Музыка подключена, название трека недоступно" }
     }
 
     private inline fun send(context: Context, requiredAction: Long, action: (MediaController) -> Unit): Boolean {
-        refresh(context)
-        val c = activeController ?: return false
+        val c = ensureController(context) ?: return false
         val state = c.playbackState ?: return false
         if (state.actions and requiredAction == 0L) return false
         return try { action(c); true } catch (_: RuntimeException) { false }
