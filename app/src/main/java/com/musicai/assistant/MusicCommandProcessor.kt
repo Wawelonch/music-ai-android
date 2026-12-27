@@ -20,8 +20,6 @@ object MusicCommandProcessor {
         if (command.isBlank()) return "Скажи или напиши команду — я помогу."
         return when {
             matches(command, helpWords) -> availableCommands()
-            matches(command, shuffleWords) -> result(PlayerCommands.toggleShuffle(context), "🔀 Переключил режим перемешивания.", "Яндекс Музыка не предоставляет управление перемешиванием для текущего сеанса.")
-            matches(command, repeatWords) -> result(PlayerCommands.cycleRepeat(context), "🔁 Переключил режим повтора.", "Управление повтором недоступно в текущем сеансе.")
             matches(command, forwardWords) -> result(PlayerCommands.seekBy(context, 30_000), "⏩ Перемотал на 30 секунд.", "Перемотка недоступна для текущего трека.")
             matches(command, backWords) -> result(PlayerCommands.seekBy(context, -30_000), "⏪ Вернул на 30 секунд назад.", "Перемотка недоступна для текущего трека.")
             matches(command, stopWords) -> result(PlayerCommands.stop(context), "⏹ Воспроизведение остановлено.", "Остановка недоступна в текущем сеансе.")
@@ -35,7 +33,7 @@ object MusicCommandProcessor {
                 if (PlayerCommands.searchAndPlay(context, query)) "🔎 Передал запрос «$query» в Яндекс Музыку. Начало воспроизведения зависит от поддержки голосового поиска приложением."
                 else "Не удалось передать поиск в Яндекс Музыку. Убедись, что официальное приложение установлено."
             }
-            else -> "Не понял команду «$rawCommand». Попробуй «дальше», «пауза», «перемешай», «повтор» или напиши «команды»."
+            else -> "Не понял команду «$rawCommand». Попробуй «дальше», «пауза» или напиши «команды»."
         }
     }
 
