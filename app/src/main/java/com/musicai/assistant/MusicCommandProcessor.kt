@@ -3,78 +3,78 @@ package com.musicai.assistant
 import android.content.Context
 
 object MusicCommandProcessor {
-    private val pauseWords = listOf("пауза", "поставь на паузу", "приостанови", "останови музыку", "выключи музыку", "хватит играть", "замолчи", "стоп музыка", "остановись")
+    private val pauseWords = listOf("пауза", "поставь на паузу", "приостанови", "останови музыку", "выключи музыку", "хватит играть", "замолчи", "стоп музыка")
+    private val stopWords = listOf("останови плеер", "полностью останови", "останови воспроизведение")
     private val playWords = listOf("играй", "продолжи", "продолжай", "возобнови", "включи музыку", "запусти музыку", "сними с паузы", "поехали", "плей")
-    private val nextWords = listOf("следующий", "следующая", "дальше", "след трек", "новую песню", "переключи", "вперед", "вперёд", "next")
-    private val previousWords = listOf("предыдущий", "предыдущая", "назад", "прошлый трек", "пред трек", "верни песню", "предыдущую песню", "previous")
-    private val trackWords = listOf("что играет", "какой трек", "какая песня", "название песни", "кто поет", "кто поёт", "исполнитель", "что за музыка", "что сейчас играет", "назови трек")
+    private val nextWords = listOf("следующий", "следующая", "дальше", "след трек", "новую песню", "переключи", "вперед", "next")
+    private val previousWords = listOf("предыдущий", "предыдущая", "назад", "прошлый трек", "пред трек", "верни песню", "previous")
+    private val trackWords = listOf("что играет", "какой трек", "какая песня", "название песни", "кто поет", "исполнитель", "что за музыка", "что сейчас играет", "назови трек")
     private val helpWords = listOf("помощь", "команды", "список команд", "что ты умеешь", "как пользоваться", "что умеешь")
-
+    private val shuffleWords = listOf("перемешай", "включи перемешивание", "случайный порядок", "выключи перемешивание", "шафл", "shuffle")
+    private val repeatWords = listOf("повтор", "повторяй", "режим повтора", "повтор трека", "повтор плейлиста", "repeat")
+    private val forwardWords = listOf("перемотай вперед", "перемотай вперед на 30 секунд", "вперед на 30 секунд", "пропусти 30 секунд")
+    private val backWords = listOf("перемотай назад", "назад на 30 секунд", "вернись на 30 секунд")
+    
     fun execute(context: Context, rawCommand: String): String {
         val command = normalize(rawCommand)
         if (command.isBlank()) return "Скажи или напиши команду — я помогу."
         return when {
             matches(command, helpWords) -> availableCommands()
-            matches(command, pauseWords) -> result(PlayerCommands.pause(context), "⏸ Музыка на паузе.")
-            matches(command, nextWords) -> result(PlayerCommands.next(context), "⏭ Переключаю следующий трек.")
-            matches(command, previousWords) -> result(PlayerCommands.previous(context), "⏮ Возвращаю предыдущий трек.")
+            matches(command, shuffleWords) -> result(PlayerCommands.toggleShuffle(context), "🔀 Переключил режим перемешивания.", "Яндекс Музыка не предоставляет управление перемешиванием для текущего сеанса.")
+            matches(command, repeatWords) -> result(PlayerCommands.cycleRepeat(context), "🔁 Переключил режим повтора.", "Управление повтором недоступно в текущем сеансе.")
+            matches(command, forwardWords) -> result(PlayerCommands.seekBy(context, 30_000), "⏩ Перемотал на 30 секунд.", "Перемотка недоступна для текущего трека.")
+            matches(command, backWords) -> result(PlayerCommands.seekBy(context, -30_000), "⏪ Вернул на 30 секунд назад.", "Перемотка недоступна для текущего трека.")
+            matches(command, stopWords) -> result(PlayerCommands.stop(context), "⏹ Воспроизведение остановлено.", "Остановка недоступна в текущем сеансе.")
+            matches(command, pauseWords) -> result(PlayerCommands.pause(context), "⏸ Музыка на паузе.", "Не удалось поставить музыку на паузу.")
+            matches(command, nextWords) -> result(PlayerCommands.next(context), "⏭ Переключаю следующий трек.", "Следующий трек сейчас недоступен.")
+            matches(command, previousWords) -> result(PlayerCommands.previous(context), "⏮ Возвращаю предыдущий трек.", "Предыдущий трек сейчас недоступен.")
             matches(command, trackWords) -> PlayerCommands.currentTrack(context)
-            matches(command, playWords) -> result(PlayerCommands.play(context), "▶ Продолжаю воспроизведение.")
-            else -> "Не совсем понял команду «$rawCommand». Попробуй сказать короче или другими словами. Например: «дальше», «поставь на паузу», «вруби музыку», «кто поёт?». Напиши «команды», чтобы увидеть весь список."
+            matches(command, playWords) -> result(PlayerCommands.play(context), "▶ Продолжаю воспроизведение.", "Не удалось продолжить воспроизведение.")
+            else -> "Не понял команду «$rawCommand». Попробуй «дальше», «пауза», «перемешай», «повтор» или напиши «команды»."
         }
     }
 
     fun availableCommands(): String = """КОМАНДЫ MUSIC AI
 
-ВОСПРОИЗВЕДЕНИЕ
-• «включи», «играй», «продолжи», «сними с паузы»
-• «пауза», «стоп», «останови музыку»
-• «дальше», «следующий трек», «переключи песню»
-• «назад», «предыдущий трек», «верни прошлую песню»
+ПЛЕЕР
+• «играй», «продолжи», «пауза»
+• «дальше», «следующий трек», «назад»
+• «останови воспроизведение»
+• «перемотай вперед на 30 секунд», «назад на 30 секунд»
+• «перемешай» — переключить shuffle
+• «повтор» — цикл: выкл. → всё → один трек
 
 ИНФОРМАЦИЯ
-• «что играет?», «что за песня?»
-• «кто поёт?», «назови исполнителя»
+• «что играет?», «кто поёт?»
 
 ПОМОЩЬ
-• «помощь», «команды», «что ты умеешь?»
+• «команды», «что ты умеешь?»
 
-ПАНЕЛЬ
-• Кнопка «Убрать» полностью закрывает плавающий виджет.
-• Чтобы открыть снова, запусти панель из Music AI.
-
-Можно говорить свободно и использовать короткие фразы. Распознавание опечаток и близких формулировок включено.
+Примечание: расширенные действия выполняются только если их поддерживает активная MediaSession Яндекс Музыки.
 
 ПОКА НЕ ПОДДЕРЖИВАЕТСЯ
-Поиск по исполнителю, выбор песен из плейлиста, похожие треки и фильтрация музыки — будут добавлены позже."""
+Поиск по исполнителю и плейлистам, чтение лайков и истории, подбор похожих треков и музыкальных настроений. Для этого нет публичного доступа через Android MediaSession.
+"""
 
-    private fun normalize(value: String): String = value.lowercase()
-        .replace('ё', 'е')
-        .replace(Regex("[^\\p{L}\\p{N}\\s]"), " ")
-        .replace(Regex("\\s+"), " ")
-        .trim()
+    private fun normalize(value: String) = value.lowercase().replace('ё', 'е')
+        .replace(Regex("[^\\p{L}\\p{N}\\s]"), " ").replace(Regex("\\s+"), " ").trim()
 
     private fun matches(command: String, phrases: List<String>): Boolean {
         if (phrases.any { phrase ->
-                val candidate = normalize(phrase)
-                command == candidate || command.contains(candidate) || candidate.contains(command) && command.length >= 4
-            }) return true
-
+            val candidate = normalize(phrase)
+            command == candidate || command.contains(candidate) || (candidate.contains(command) && command.length >= 4)
+        }) return true
         val words = command.split(" ").filter { it.length >= 3 }
         val vocabulary = phrases.flatMap { normalize(it).split(" ") }.filter { it.length >= 4 }.distinct()
-        return words.any { word ->
-            vocabulary.any { target ->
-                if (kotlin.math.abs(word.length - target.length) > 2) false
-                else editDistance(word, target) <= if (word.length >= 7) 2 else 1
-            }
-        }
+        return words.any { word -> vocabulary.any { target ->
+            kotlin.math.abs(word.length - target.length) <= 2 && editDistance(word, target) <= if (word.length >= 7) 2 else 1
+        } }
     }
 
     private fun editDistance(a: String, b: String): Int {
         var previous = IntArray(b.length + 1) { it }
         for (i in a.indices) {
-            val current = IntArray(b.length + 1)
-            current[0] = i + 1
+            val current = IntArray(b.length + 1); current[0] = i + 1
             for (j in b.indices) {
                 val cost = if (a[i] == b[j]) 0 else 1
                 current[j + 1] = minOf(current[j] + 1, previous[j + 1] + 1, previous[j] + cost)
@@ -84,6 +84,5 @@ object MusicCommandProcessor {
         return previous[b.length]
     }
 
-    private fun result(success: Boolean, successMessage: String): String =
-        if (success) successMessage else "Не удалось связаться с Яндекс Музыкой. Открой её и проверь доступ Music AI к уведомлениям."
+    private fun result(ok: Boolean, success: String, unavailable: String) = if (ok) success else unavailable
 }
