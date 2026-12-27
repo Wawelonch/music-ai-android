@@ -7,7 +7,7 @@ from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QLabel, QPushButton, QDialog, QFormLayout, QKeySequenceEdit,
-    QDialogButtonBox, QSystemTrayIcon, QMenu
+    QDialogButtonBox, QSystemTrayIcon, QMenu, QSizeGrip
 )
 from pynput import keyboard
 
@@ -132,7 +132,8 @@ class MusicAIWindow(QMainWindow):
             Qt.WindowType.Tool
         )
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, False)
-        self.setFixedWidth(310)
+        self.setMinimumSize(230, 170)
+        self.resize(int(self.settings.value("window/width", 310)), int(self.settings.value("window/height", 245)))
 
         root = QWidget()
         root.setObjectName("root")
@@ -150,9 +151,13 @@ class MusicAIWindow(QMainWindow):
         layout.setSpacing(9)
 
         header = QHBoxLayout()
-        title = QLabel("♫  MUSIC AI")
-        title.setStyleSheet("font-size:16px;font-weight:800;color:#ffd400;")
-        header.addWidget(title)
+        title = QLabel("♫  MUSIC AI  ·  перетащи для перемещения")
+        title.setStyleSheet("font-size:12px;font-weight:800;color:#ffd400;")
+        title.setCursor(Qt.CursorShape.SizeAllCursor)
+        title.mousePressEvent = lambda event: self._start_drag(event)
+        title.mouseMoveEvent = lambda event: self._drag_window(event)
+        title.mouseReleaseEvent = lambda event: self._stop_drag(event)
+        header.addWidget(title, 1)
         header.addStretch()
         settings_btn = QPushButton("⚙")
         settings_btn.setFixedWidth(38)
@@ -192,6 +197,12 @@ class MusicAIWindow(QMainWindow):
         hint.setWordWrap(True)
         hint.setStyleSheet("color:#999;font-size:10px;")
         layout.addWidget(hint)
+        footer = QHBoxLayout()
+        footer.addStretch()
+        grip = QSizeGrip(root)
+        grip.setToolTip("Изменить размер панели")
+        footer.addWidget(grip, 0, Qt.AlignmentFlag.AlignRight)
+        layout.addLayout(footer)
         self.setCentralWidget(root)
 
         self.tray = QSystemTrayIcon(self)
@@ -206,8 +217,24 @@ class MusicAIWindow(QMainWindow):
         self.tray.show()
 
         self.hotkeys.restart(self.bindings)
-        self.move_to_corner()
+        saved_x = self.settings.value("window/x")
+        saved_y = self.settings.value("window/y")
+        if saved_x is not None and saved_y is not None:
+            self.move(int(saved_x), int(saved_y))
+        else:
+            self.move_to_corner()
         self.show()
+
+    def _start_drag(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            self._drag_offset = event.globalPosition().toPoint() - self.frameGeometry().topLeft()
+
+    def _drag_window(self, event):
+        if getattr(self, "_drag_offset", None) is not None and event.buttons() & Qt.MouseButton.LeftButton:
+            self.move(event.globalPosition().toPoint() - self._drag_offset)
+
+    def _stop_drag(self, event):
+        self._drag_offset = None
 
     def move_to_corner(self):
         screen = QApplication.primaryScreen()
@@ -263,6 +290,16 @@ class MusicAIWindow(QMainWindow):
                 self.settings.setValue(f"hotkeys/{key}", value)
             self.hotkeys.restart(self.bindings)
             self.status.setText("Глобальные клавиши сохранены.")
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.settings.setValue("window/width", self.width())
+        self.settings.setValue("window/height", self.height())
+
+    def moveEvent(self, event):
+        super().moveEvent(event)
+        self.settings.setValue("window/x", self.x())
+        self.settings.setValue("window/y", self.y())
 
     def closeEvent(self, event):
         event.ignore()
