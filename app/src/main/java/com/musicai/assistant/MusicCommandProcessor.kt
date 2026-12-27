@@ -30,10 +30,24 @@ object MusicCommandProcessor {
             matches(command, previousWords) -> result(PlayerCommands.previous(context), "⏮ Возвращаю предыдущий трек.", "Предыдущий трек сейчас недоступен.")
             matches(command, trackWords) -> PlayerCommands.currentTrack(context)
             matches(command, playWords) -> result(PlayerCommands.play(context), "▶ Продолжаю воспроизведение.", "Не удалось продолжить воспроизведение.")
+            extractSearchQuery(command) != null -> {
+                val query = extractSearchQuery(command).orEmpty()
+                if (PlayerCommands.searchAndPlay(context, query)) "🔎 Передал запрос «$query» в Яндекс Музыку. Начало воспроизведения зависит от поддержки голосового поиска приложением."
+                else "Не удалось передать поиск в Яндекс Музыку. Убедись, что официальное приложение установлено."
+            }
             else -> "Не понял команду «$rawCommand». Попробуй «дальше», «пауза», «перемешай», «повтор» или напиши «команды»."
         }
     }
 
+    private fun extractSearchQuery(command: String): String? {
+        val moods = mapOf("грустное" to "грустная музыка", "грустную" to "грустная музыка", "веселое" to "весёлая музыка", "веселую" to "весёлая музыка", "спокойное" to "спокойная музыка", "энергичное" to "энергичная музыка", "для тренировки" to "музыка для тренировки", "для сна" to "спокойная музыка для сна", "романтичное" to "романтичная музыка")
+        moods[command]?.let { return it }
+        val prefixes = listOf("включи песни ", "включи песню ", "включи треки ", "включи трек ", "включи исполнителя ", "включи артиста ", "найди ", "найди песню ", "найди исполнителя ", "поставь ", "вруби ")
+        val prefix = prefixes.firstOrNull { command.startsWith(it) } ?: return null
+        val query = command.removePrefix(prefix).trim()
+        if (query.isBlank() || query in listOf("музыку", "плейлист", "что нибудь")) return null
+        return query
+    }
     fun availableCommands(): String = """КОМАНДЫ MUSIC AI
 
 ПЛЕЕР
@@ -43,6 +57,8 @@ object MusicCommandProcessor {
 • «перемотай вперед на 30 секунд», «назад на 30 секунд»
 • «перемешай» — переключить shuffle
 • «повтор» — цикл: выкл. → всё → один трек
+• «включи песни Miyagi», «найди исполнителя …» — передать поиск в Яндекс Музыку
+• «грустное», «спокойное», «для тренировки» — поиск по настроению
 
 ИНФОРМАЦИЯ
 • «что играет?», «кто поёт?»
