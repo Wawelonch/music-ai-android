@@ -6,7 +6,8 @@ Music AI is an Android companion overlay for the official Yandex Music app. It d
 
 - Floating, draggable overlay with responsive width, bounded height, scrolling, minimize and close controls.
 - MediaSession controls for play, pause, stop, next and previous, subject to the actions published by the active Yandex Music session.
-- Seek forward/back by 30 seconds, shuffle and repeat cycling when the active session advertises those capabilities.
+- Seek forward/back by 30 seconds when the active session advertises seek support.
+- Shuffle and repeat mode are not implemented: the Android platform MediaSession API used here does not provide portable setters for these modes.
 - Current track title and artist when Yandex Music publishes metadata.
 - Russian speech input through the device's installed speech-recognition service.
 - Local Russian command matching, paraphrases and limited typo tolerance.
@@ -16,7 +17,6 @@ Music AI is an Android companion overlay for the official Yandex Music app. It d
 
 - Playback: «играй», «пауза», «стоп», «дальше», «назад».
 - Seek: «перемотай вперед на 30 секунд», «назад на 30 секунд».
-- Modes: «перемешай», «повтор».
 - Search handoff: «включи песни Miyagi», «найди исполнителя …».
 - Mood search handoff: «грустное», «спокойное», «для тренировки», «для сна».
 - Information: «что играет?», «кто поёт?».
@@ -43,7 +43,7 @@ Grant permissions only if you trust this app. Notification access is sensitive a
 
 The app currently does **not** read the account's playlists, liked tracks, listening history or subscription data. It therefore cannot yet reliably filter a selected playlist by artist, use personal likes/history as recommendation context, or play a specific result selected from the catalog. Search and mood phrases are handed to Yandex Music through a standard Android intent, and Yandex Music may ignore that intent.
 
-Third-party documentation describes an undocumented Yandex Music API and the Ynison playback protocol, including catalog search, library/history endpoints and queue construction. These are not a supported public Yandex Music developer API and can change without notice. The Yandex ID API terms require a properly registered application/API key for authorized access. This project does not embed extracted official-app OAuth secrets, request Yandex passwords, scrape session cookies, or silently reuse the official app's private credentials. A production account-linked implementation needs an authorized OAuth client with the correct permissions, a supported token-exchange/refresh flow, and a security review.
+Third-party documentation describes an undocumented Yandex Music API and the Ynison playback protocol, including catalog search, library/history endpoints and queue construction. These are not a supported public Yandex Music developer API and can change without notice. This project does not embed extracted official-app OAuth secrets, request Yandex passwords, scrape session cookies, or silently reuse the official app's private credentials. A production account-linked implementation needs an authorized OAuth client and documented permissions, a supported token-exchange/refresh flow, and a security review.
 
 No cloud AI model is connected in this build. Speech is transcribed by the device's recognition service and interpreted locally. Fuzzy matching is limited to known commands to avoid accidental playback actions.
 
