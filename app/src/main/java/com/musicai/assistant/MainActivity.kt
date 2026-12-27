@@ -245,6 +245,7 @@ private fun YandexAccountCard() {
                     label = { Text("OAuth access_token") },
                     placeholder = { Text("Вставь токен из Яндекс OAuth") },
                     singleLine = true,
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(8.dp))
