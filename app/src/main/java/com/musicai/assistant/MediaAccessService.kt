@@ -28,7 +28,7 @@ class MediaAccessService : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
-        if (sbn?.packageName in YANDEX_PACKAGES) PlayerCommands.refresh(this)
+        if (sbn?.packageName?.let { it in YANDEX_PACKAGES } == true) PlayerCommands.refresh(this)
     }
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {
         if (sbn?.packageName in YANDEX_PACKAGES) PlayerCommands.refresh(this)
