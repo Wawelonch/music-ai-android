@@ -4,7 +4,7 @@ from ctypes import wintypes
 import webbrowser
 
 from PySide6.QtCore import Qt, QSettings, Signal, QObject, QSize
-from PySide6.QtGui import QKeySequence, QFont
+from PySide6.QtGui import QKeySequence, QFont, QColor
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QLabel, QPushButton, QDialog, QFormLayout, QKeySequenceEdit,
@@ -149,8 +149,7 @@ class BindingsDialog(QDialog):
         self.edits = {}
         for key, label in BIND_LABELS.items():
             edit = QKeySequenceEdit(QKeySequence(bindings.get(key, "")))
-            edit.setClearButtonEnabled(True)
-            self.edits[key] = edit
+                self.edits[key] = edit
             form.addRow(label, edit)
         layout.addLayout(form)
         note = QLabel("Совет: используй Ctrl + Alt + клавиша, чтобы не конфликтовать с командами игр и программ.")
@@ -269,7 +268,9 @@ class MusicAIWindow(QMainWindow):
         hero_layout = QVBoxLayout(hero)
         hero_layout.setContentsMargins(16, 16, 16, 16)
         hero_layout.setSpacing(8)
-        hero_layout.addWidget(QLabel("СЕЙЧАС В ТВОЁМ ПЛЕЕРЕ", objectName="eyebrow"))
+        hero_eyebrow = QLabel("СЕЙЧАС В ТВОЁМ ПЛЕЕРЕ")
+        hero_eyebrow.setObjectName("eyebrow")
+        hero_layout.addWidget(hero_eyebrow)
         self.track_title = QLabel("Управляй музыкой")
         self.track_title.setObjectName("track")
         self.track_title.setWordWrap(True)
@@ -308,7 +309,9 @@ class MusicAIWindow(QMainWindow):
         section_layout.setContentsMargins(14, 12, 14, 12)
         section_layout.setSpacing(8)
         section_header = QHBoxLayout()
-        section_header.addWidget(QLabel("ГОРЯЧИЕ КЛАВИШИ", objectName="eyebrow"))
+        section_eyebrow = QLabel("ГОРЯЧИЕ КЛАВИШИ")
+        section_eyebrow.setObjectName("eyebrow")
+        section_header.addWidget(section_eyebrow)
         section_header.addStretch()
         edit_link = QPushButton("Изменить")
         edit_link.setFlat(True)
@@ -339,7 +342,7 @@ class MusicAIWindow(QMainWindow):
         shadow = QGraphicsDropShadowEffect(self)
         shadow.setBlurRadius(30)
         shadow.setOffset(0, 8)
-        shadow.setColor(Qt.GlobalColor.black)
+        shadow.setColor(QColor("#000000"))
         root.setGraphicsEffect(shadow)
 
         self.tray = QSystemTrayIcon(self)
