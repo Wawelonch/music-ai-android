@@ -37,7 +37,7 @@ Grant permissions only if you trust this app. Notification access is sensitive a
 - A token pasted by the user is stored with AndroidX encrypted preferences backed by Android Keystore. The app provides a local sign-out action that deletes the stored token.
 - Before browser sign-in can be enabled, set `YandexAuthConfig.CLIENT_ID` to the Client ID of an OAuth application registered specifically for Music AI in Yandex OAuth. Do not use credentials extracted from Yandex Music.
 - Yandex's documented manual-token flow returns the access token in the browser URL fragment. The user must copy that token into the app. This is a bootstrap/debug-style flow, not the desired final seamless mobile sign-in.
-- The current build does not yet validate the token against a user profile endpoint, refresh/revoke it, or use it for Music catalog requests. A saved token therefore means only “stored”, not “verified” or “Music API access confirmed”.
+- The app now validates a saved token against the documented Yandex ID profile endpoint (`login.yandex.ru/info`) using the `Authorization: OAuth` header and displays the returned account login. A token is considered connected only after this check succeeds. The app does not yet refresh/revoke tokens or use them for Music catalog requests.
 
 ## Catalog integration status and limitations
 
