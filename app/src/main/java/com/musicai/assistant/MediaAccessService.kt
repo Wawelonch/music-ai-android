@@ -105,16 +105,21 @@ object PlayerCommands {
     fun searchAndPlay(context: Context, query: String): Boolean {
         val clean = query.trim()
         if (clean.isBlank()) return false
-        val intent = Intent("android.media.action.MEDIA_PLAY_FROM_SEARCH").apply {
-            setPackage("ru.yandex.music")
-            putExtra(SearchManager.QUERY, clean)
-            putExtra("android.intent.extra.focus", "vnd.android.cursor.item/*")
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
         return try {
-            if (intent.resolveActivity(context.packageManager) == null) return false
-            context.startActivity(intent)
-            true
+            val packages = listOf("ru.yandex.music", "com.yandex.music")
+            for (packageName in packages) {
+                val intent = Intent("android.media.action.MEDIA_PLAY_FROM_SEARCH").apply {
+                    setPackage(packageName)
+                    putExtra(SearchManager.QUERY, clean)
+                    putExtra("android.intent.extra.focus", "vnd.android.cursor.item/*")
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                if (intent.resolveActivity(context.packageManager) != null) {
+                    context.startActivity(intent)
+                    return true
+                }
+            }
+            false
         } catch (_: RuntimeException) { false }
     }
 
