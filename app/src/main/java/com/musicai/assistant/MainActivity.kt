@@ -254,8 +254,13 @@ private fun YandexAccountCard() {
                         runCatching { store.saveToken(tokenInput) }
                             .onSuccess {
                                 connected = true
-                                status = "Токен сохранён. Проверка доступа к API ещё не выполнена."
+                                status = "Токен сохранён; проверяю аккаунт…"
                                 tokenInput = ""
+                                checking = true
+                                scope.launch {
+                                    store.validateToken().onSuccess { profile = "Аккаунт: " + it.displayName + " (@" + it.login + ")"; status = "Аккаунт подтверждён Яндекс ID" }.onFailure { status = it.message ?: "Ошибка проверки"; profile = null }
+                                    checking = false
+                                }
                             }
                             .onFailure { status = "Не удалось безопасно сохранить токен" }
                     },
