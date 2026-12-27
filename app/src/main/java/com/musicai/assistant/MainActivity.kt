@@ -109,8 +109,7 @@ private fun MusicAssistantScreen(
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(heroBrush).padding(22.dp)) {
             Text("МУЗЫКА — В ТВОЁМ РИТМЕ", color = Color(0xFF302500), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Black)
             Spacer(Modifier.height(12.dp))
-            Text("Управляй
-музыкой голосом", color = Color(0xFF171300), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black, lineHeight = MaterialTheme.typography.headlineLarge.lineHeight)
+            Text("Управляй\nмузыкой голосом", color = Color(0xFF171300), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black, lineHeight = MaterialTheme.typography.headlineLarge.lineHeight)
             Spacer(Modifier.height(8.dp))
             Text("Команды, быстрые действия и помощник поверх Яндекс Музыки.", color = Color(0xFF403600), style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(20.dp))
