@@ -1,6 +1,8 @@
 package com.musicai.assistant
 
 import android.content.Context
+import android.content.Intent
+import android.app.SearchManager
 import android.content.ComponentName
 import android.media.MediaMetadata
 import android.media.session.MediaController
@@ -98,6 +100,22 @@ object PlayerCommands {
             else -> PlaybackState.REPEAT_MODE_NONE
         }
         return try { c.transportControls.setRepeatMode(next); true } catch (_: RuntimeException) { false }
+    }
+
+    fun searchAndPlay(context: Context, query: String): Boolean {
+        val clean = query.trim()
+        if (clean.isBlank()) return false
+        val intent = Intent("android.media.action.MEDIA_PLAY_FROM_SEARCH").apply {
+            setPackage("ru.yandex.music")
+            putExtra(SearchManager.QUERY, clean)
+            putExtra("android.intent.extra.focus", "vnd.android.cursor.item/*")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return try {
+            if (intent.resolveActivity(context.packageManager) == null) return false
+            context.startActivity(intent)
+            true
+        } catch (_: RuntimeException) { false }
     }
 
     fun currentTrack(context: Context): String {
