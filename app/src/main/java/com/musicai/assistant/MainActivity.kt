@@ -169,6 +169,9 @@ private fun MusicAssistantScreen(
         )
 
         Spacer(Modifier.height(22.dp))
+        YandexAccountCard()
+
+        Spacer(Modifier.height(22.dp))
         Text("Что уже работает", color = MainText, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(10.dp))
         Text("• Пауза, продолжение, остановка, следующий и предыдущий трек\n• Перемотка ±30 секунд, если плеер поддерживает её\n• Перемешивание и повтор, если доступны в медиасеансе\n• Название трека и исполнителя\n• Голосовые команды на русском\n• Передача поиска и музыкальных настроений в Яндекс Музыку",
@@ -194,6 +197,75 @@ private fun AccessCard(title: String, description: String, granted: Boolean, act
             Spacer(Modifier.width(8.dp))
             TextButton(onClick = action) {
                 Text(if (granted) "✓ $buttonText" else buttonText, color = YandexYellow, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun YandexAccountCard() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val store = remember { YandexAccountStore(context) }
+    var tokenInput by remember { mutableStateOf("") }
+    var connected by remember { mutableStateOf(store.token() != null) }
+    var status by remember { mutableStateOf(if (connected) "Токен сохранён на устройстве" else "Аккаунт не подключён") }
+    val clientId = YandexAuthConfig.CLIENT_ID
+    val configured = clientId.isNotBlank() && clientId != "SET_YANDEX_OAUTH_CLIENT_ID"
+
+    Card(colors = CardDefaults.cardColors(containerColor = YandexSurface), shape = RoundedCornerShape(18.dp)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Text("Аккаунт Яндекс ID", color = MainText, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(5.dp))
+            Text(status, color = if (connected) YandexYellow else SecondaryText, style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(10.dp))
+            if (connected) {
+                Text("Токен хранится в зашифрованном хранилище Android Keystore.", color = SecondaryText, style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(10.dp))
+                OutlinedButton(onClick = {
+                    store.clear()
+                    tokenInput = ""
+                    connected = false
+                    status = "Аккаунт отключён; локальный токен удалён"
+                }) { Text("Выйти из аккаунта") }
+            } else {
+                Text("Авторизация выполняется на странице Яндекс OAuth. После подтверждения скопируй access_token со страницы и вставь его сюда. Пароль Яндекса приложение не запрашивает.", color = SecondaryText, style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(10.dp))
+                OutlinedButton(
+                    enabled = configured,
+                    onClick = {
+                        val uri = Uri.parse("https://oauth.yandex.ru/authorize?response_type=token&client_id=" + Uri.encode(clientId))
+                        context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(if (configured) "Войти через Яндекс ID" else "OAuth Client ID ещё не настроен") }
+                OutlinedTextField(
+                    value = tokenInput,
+                    onValueChange = { tokenInput = it },
+                    label = { Text("OAuth access_token") },
+                    placeholder = { Text("Вставь токен из Яндекс OAuth") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(8.dp))
+                Button(
+                    onClick = {
+                        runCatching { store.saveToken(tokenInput) }
+                            .onSuccess {
+                                connected = true
+                                status = "Токен сохранён. Проверка доступа к API ещё не выполнена."
+                                tokenInput = ""
+                            }
+                            .onFailure { status = "Не удалось безопасно сохранить токен" }
+                    },
+                    enabled = tokenInput.trim().isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = YandexYellow, contentColor = Color.Black)
+                ) { Text("Сохранить токен") }
+                if (!configured) {
+                    Spacer(Modifier.height(8.dp))
+                    Text("Для активации входа нужен зарегистрированный OAuth Client ID приложения Music AI. Его нельзя безопасно заменить идентификатором официального приложения Яндекс Музыки.", color = SecondaryText, style = MaterialTheme.typography.bodySmall)
+                }
             }
         }
     }
