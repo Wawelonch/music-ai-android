@@ -23,6 +23,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.ScrollView
+import android.view.ViewGroup
 import android.widget.Toast
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
@@ -171,7 +172,7 @@ class OverlayService : Service() {
         val scroller = ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
-            addView(root, ScrollView.LayoutParams(ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT))
+            addView(root, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         panel = scroller
         expanded = true
