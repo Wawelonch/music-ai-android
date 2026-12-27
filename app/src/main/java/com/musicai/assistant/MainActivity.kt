@@ -171,10 +171,10 @@ private fun MusicAssistantScreen(
         Spacer(Modifier.height(22.dp))
         Text("Что уже работает", color = MainText, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(10.dp))
-        Text("• Пауза и продолжение воспроизведения\n• Следующий и предыдущий трек\n• Отображение названия текущей песни\n• Голосовой ввод команд на русском языке",
+        Text("• Пауза, продолжение, остановка, следующий и предыдущий трек\n• Перемотка ±30 секунд, если плеер поддерживает её\n• Перемешивание и повтор, если доступны в медиасеансе\n• Название трека и исполнителя\n• Голосовые команды на русском\n• Передача поиска и музыкальных настроений в Яндекс Музыку",
             color = SecondaryText, style = MaterialTheme.typography.bodyMedium, lineHeight = MaterialTheme.typography.bodyMedium.lineHeight)
         Spacer(Modifier.height(10.dp))
-        Text("Выбор исполнителя и фильтрация плейлистов пока находятся в разработке.",
+        Text("Доступ к лайкам, истории и содержимому плейлистов требует отдельной авторизованной интеграции с каталогом Яндекс Музыки. Поиск через системную команду зависит от поддержки со стороны самого плеера.",
             color = SecondaryText, style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(20.dp))
         Text("Music AI • Неофициальное приложение-компаньон", color = Color(0xFF777777),
