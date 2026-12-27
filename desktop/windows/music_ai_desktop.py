@@ -193,7 +193,7 @@ class MusicAIWindow(QMainWindow):
         open_btn.clicked.connect(self.open_yandex_music)
         layout.addWidget(open_btn)
 
-        hint = QLabel("Глобальные клавиши работают, даже когда браузер в фокусе или открыт в F11. Оверлей остаётся поверх обычного полноэкранного окна браузера.")
+        hint = QLabel("Глобальные клавиши работают поверх других приложений: игры, браузеры и программы. Панель можно перемещать и менять её размер.")
         hint.setWordWrap(True)
         hint.setStyleSheet("color:#999;font-size:10px;")
         layout.addWidget(hint)
