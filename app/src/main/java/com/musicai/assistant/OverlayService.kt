@@ -80,7 +80,7 @@ class OverlayService : Service() {
         textSize = 13f
         isAllCaps = false
         minWidth = 0
-        minHeight = dp(48)
+        minimumHeight = dp(48)
         includeFontPadding = false
         setTextColor(Color.BLACK)
         background = rounded(yellow, 14)
@@ -133,7 +133,7 @@ class OverlayService : Service() {
             hint = "Скажи или напиши команду…"
             setSingleLine(true)
             textSize = 14f
-            minHeight = dp(52)
+            minimumHeight = dp(52)
             isSingleLine = true
             setPadding(dp(12), dp(8), dp(12), dp(8))
             setTextColor(Color.WHITE)
