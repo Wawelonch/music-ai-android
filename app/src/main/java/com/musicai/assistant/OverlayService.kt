@@ -215,6 +215,7 @@ class OverlayService : Service() {
                     override fun onEndOfSpeech() { responseView?.text = "Распознаю речь…" }
                     override fun onError(error: Int) {
                         responseView?.text = "Не удалось распознать речь. Попробуй ещё раз или введи команду."
+                        releaseSpeechRecognizer()
                     }
                     override fun onResults(results: Bundle?) {
                         val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
@@ -225,6 +226,7 @@ class OverlayService : Service() {
                                 responseView?.text = MusicCommandProcessor.execute(this@OverlayService, spoken)
                             }, 650)
                         }
+                        releaseSpeechRecognizer()
                     }
                     override fun onPartialResults(partialResults: Bundle?) {}
                     override fun onEvent(eventType: Int, params: Bundle?) {}
@@ -240,11 +242,20 @@ class OverlayService : Service() {
             speechRecognizer?.startListening(intent)
         } catch (_: Exception) {
             responseView?.text = "Голосовой ввод сейчас недоступен."
+            releaseSpeechRecognizer()
         }
     }
 
+    private fun releaseSpeechRecognizer() {
+        speechRecognizer?.let { recognizer ->
+            try { recognizer.cancel() } catch (_: RuntimeException) { }
+            try { recognizer.destroy() } catch (_: RuntimeException) { }
+        }
+        speechRecognizer = null
+    }
+
     private fun collapse() {
-        speechRecognizer?.cancel()
+        releaseSpeechRecognizer()
         panel?.let { wm.removeView(it) }
         expanded = false
         commandInput = null
@@ -273,8 +284,7 @@ class OverlayService : Service() {
     }
 
     override fun onDestroy() {
-        speechRecognizer?.destroy()
-        speechRecognizer = null
+        releaseSpeechRecognizer()
         panel?.let { if (it.isAttachedToWindow) wm.removeView(it) }
         panel = null
         super.onDestroy()
