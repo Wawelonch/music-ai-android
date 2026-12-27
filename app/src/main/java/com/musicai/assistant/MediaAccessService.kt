@@ -80,27 +80,10 @@ object PlayerCommands {
         return try { c.transportControls.seekTo(target); true } catch (_: RuntimeException) { false }
     }
 
-    fun toggleShuffle(context: Context): Boolean {
-        refresh(context)
-        val c = activeController ?: return false
-        val state = c.playbackState ?: return false
-        if (state.actions and PlaybackState.ACTION_SET_SHUFFLE_MODE == 0L) return false
-        val enabled = state.shuffleMode == PlaybackState.SHUFFLE_MODE_NONE
-        return try { c.transportControls.setShuffleMode(if (enabled) PlaybackState.SHUFFLE_MODE_ALL else PlaybackState.SHUFFLE_MODE_NONE); true } catch (_: RuntimeException) { false }
-    }
-
-    fun cycleRepeat(context: Context): Boolean {
-        refresh(context)
-        val c = activeController ?: return false
-        val state = c.playbackState ?: return false
-        if (state.actions and PlaybackState.ACTION_SET_REPEAT_MODE == 0L) return false
-        val next = when (state.repeatMode) {
-            PlaybackState.REPEAT_MODE_NONE -> PlaybackState.REPEAT_MODE_ALL
-            PlaybackState.REPEAT_MODE_ALL -> PlaybackState.REPEAT_MODE_ONE
-            else -> PlaybackState.REPEAT_MODE_NONE
-        }
-        return try { c.transportControls.setRepeatMode(next); true } catch (_: RuntimeException) { false }
-    }
+    // Android's platform MediaSession API does not expose portable shuffle/repeat mode setters.
+    // Keep explicit unsupported responses instead of calling non-existent platform methods.
+    fun toggleShuffle(context: Context): Boolean = false
+    fun cycleRepeat(context: Context): Boolean = false
 
     fun searchAndPlay(context: Context, query: String): Boolean {
         val clean = query.trim()
